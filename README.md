@@ -1,0 +1,1 @@
+# staff-manager-node-sqlite
