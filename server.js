@@ -50,25 +50,38 @@ function auth(req, res, next) {
 }
 
 // CRUD
-app.get('/api/staff', auth, (req, res) => {
+app.get('/api/staff', requireLogin, (req, res) => {
   res.json(db.prepare('SELECT * FROM staff').all());
 });
 
-app.post('/api/staff', auth, (req, res) => {
-  db.prepare('INSERT INTO staff (name, role, email) VALUES (?,?,?)')
-    .run(req.body.name, req.body.role, req.body.email);
-  res.sendStatus(200);
+app.post('/api/staff', requireLogin, (req, res) => {
+  const { name, role, email } = req.body;
+  console.log(req.body);   // ← これを一時的に入れる
+  db.prepare(
+    'INSERT INTO staff (name, role, email) VALUES (?, ?, ?)'
+  ).run(name, role, email);
+  res.json({ success: true });
 });
 
-app.put('/api/staff/:id', auth, (req, res) => {
-  db.prepare('UPDATE staff SET name=?, role=?, email=? WHERE id=?')
-    .run(req.body.name, req.body.role, req.body.email, req.params.id);
-  res.sendStatus(200);
+
+app.put('/api/staff/:id', requireLogin, (req, res) => {
+  const { name, role, email } = req.body;
+  db.prepare(
+    'UPDATE staff SET name=?, role=?, email=? WHERE id=?'
+  ).run(name, role, email, req.params.id);
+  res.json({ success: true });
 });
 
-app.delete('/api/staff/:id', auth, (req, res) => {
+app.delete('/api/staff/:id', requireLogin, (req, res) => {
   db.prepare('DELETE FROM staff WHERE id=?').run(req.params.id);
-  res.sendStatus(200);
+  res.json({ success: true });
 });
 
 app.listen(3000, () => console.log('http://localhost:3000'));
+
+function requireLogin(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'unauthorized' });
+  }
+  next();
+}

@@ -2,8 +2,100 @@
 <html>
 <body>
 <h2>Staff Manager</h2>
-<button onclick="load()">Reload</button>
-<ul id="list"></ul>
-<script src="app.js"></script>
+<script>
+async function loadStaff() {
+  const res = await fetch('/api/staff');
+  if (!res.ok) {
+    alert('ログインが切れました。再ログインしてください');
+    location.href = '/';
+    return;
+  }
+  
+  const data = await res.json();
+
+  const table = document.getElementById('staffTable');
+  table.innerHTML = `
+    <tr>
+      <th>ID</th><th>名前</th><th>役職</th><th>Email</th><th>操作</th>
+    </tr>
+  `;
+
+  data.forEach(s => {
+    table.innerHTML += `
+      <tr>
+        <td>${s.id}</td>
+        <td><input value="${s.name}" id="name-${s.id}"></td>
+        <td><input value="${s.role}" id="role-${s.id}"></td>
+        <td><input value="${s.email}" id="email-${s.id}"></td>
+        <td>
+          <button onclick="updateStaff(${s.id})">更新</button>
+          <button onclick="deleteStaff(${s.id})">削除</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+async function addStaff() {
+  const nameEl = document.getElementById('name');
+  const roleEl = document.getElementById('role');
+  const emailEl = document.getElementById('email');
+  if (!nameEl.value) {
+   alert('名前は必須です');
+   return;
+  }
+
+
+  await fetch('/api/staff', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: nameEl.value,
+      role: roleEl.value,
+      email: emailEl.value
+    })
+  });
+
+  nameEl.value = '';
+  roleEl.value = '';
+  emailEl.value = '';
+  
+  
+
+  loadStaff();
+}
+
+
+async function updateStaff(id) {
+  await fetch('/api/staff/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById(`name-${id}`).value,
+      role: document.getElementById(`role-${id}`).value,
+      email: document.getElementById(`email-${id}`).value
+    })
+  });
+  loadStaff();
+}
+
+async function deleteStaff(id) {
+  if (!confirm('削除しますか？')) return;
+  await fetch('/api/staff/' + id, { method: 'DELETE' });
+  loadStaff();
+}
+
+loadStaff();
+</script>
+<h2>スタッフ追加</h2>
+<input id="name" placeholder="名前">
+<input id="role" placeholder="役職">
+<input id="email" placeholder="メール">
+<button onclick="addStaff()">追加</button>
+
+<hr>
+<h2>スタッフ一覧</h2>
+<table border="1" id="staffTable"></table>
+
 </body>
 </html>
