@@ -34,14 +34,26 @@ db.prepare(`CREATE TABLE IF NOT EXISTS staff (
 
 // ログイン
 app.post('/login', (req, res) => {
-  const user = db.prepare('SELECT * FROM users WHERE username=?').get(req.body.username);
-  if (user && bcrypt.compareSync(req.body.password, user.password)) {
-    req.session.user = user.username;
-    res.redirect('/index.html');
-  } else {
-    res.send('Login failed');
+  console.log('LOGIN HIT');
+
+  const { username, password } = req.body;
+
+  const user = db
+    .prepare('SELECT * FROM users WHERE username = ?')
+    .get(username);
+
+  if (!user) {
+    return res.json({ success: false, message: 'User not found' });
   }
+
+  if (!bcrypt.compareSync(password, user.password)) {
+    return res.json({ success: false, message: 'Wrong password' });
+  }
+
+  req.session.user = user.username;
+  res.json({ success: true });
 });
+
 
 // 認証チェック
 function auth(req, res, next) {

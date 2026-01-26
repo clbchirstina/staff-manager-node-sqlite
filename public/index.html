@@ -1,101 +1,139 @@
 <!DOCTYPE html>
-<html>
-<body>
-<h2>Staff Manager</h2>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Staff Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Bootstrap -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+</head>
+
+<body class="bg-light">
+  <div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2>Staff Manager</h2>
+      <a href="/logout" class="btn btn-outline-secondary btn-sm">Logout</a>
+    </div>
+
+    <!-- 追加フォーム -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title">スタッフ追加</h5>
+
+        <div class="row g-2">
+          <div class="col-md-4">
+            <input id="name" class="form-control" placeholder="名前" />
+          </div>
+          <div class="col-md-4">
+            <input id="role" class="form-control" placeholder="役職" />
+          </div>
+          <div class="col-md-4">
+            <input id="email" class="form-control" placeholder="メール" />
+          </div>
+        </div>
+
+        <button class="btn btn-primary mt-3" onclick="addStaff()">追加</button>
+      </div>
+    </div>
+
+    <!-- 一覧 -->
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">スタッフ一覧</h5>
+
+        <table class="table table-bordered align-middle">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>役職</th>
+              <th>Email</th>
+              <th style="width:160px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="staffList"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
 <script>
 async function loadStaff() {
   const res = await fetch('/api/staff');
-  if (!res.ok) {
-    alert('ログインが切れました。再ログインしてください');
-    location.href = '/';
-    return;
-  }
-  
-  const data = await res.json();
+  const list = await res.json();
 
-  const table = document.getElementById('staffTable');
-  table.innerHTML = `
-    <tr>
-      <th>ID</th><th>名前</th><th>役職</th><th>Email</th><th>操作</th>
-    </tr>
-  `;
+  const tbody = document.getElementById('staffList');
+  tbody.innerHTML = '';
 
-  data.forEach(s => {
-    table.innerHTML += `
-      <tr>
-        <td>${s.id}</td>
-        <td><input value="${s.name}" id="name-${s.id}"></td>
-        <td><input value="${s.role}" id="role-${s.id}"></td>
-        <td><input value="${s.email}" id="email-${s.id}"></td>
-        <td>
-          <button onclick="updateStaff(${s.id})">更新</button>
-          <button onclick="deleteStaff(${s.id})">削除</button>
-        </td>
-      </tr>
+  list.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="form-control" value="${s.name}" id="name-${s.id}"></td>
+      <td><input class="form-control" value="${s.role}" id="role-${s.id}"></td>
+      <td><input class="form-control" value="${s.email}" id="email-${s.id}"></td>
+      <td>
+        <button class="btn btn-sm btn-success me-1" onclick="updateStaff(${s.id})">保存</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteStaff(${s.id})">削除</button>
+      </td>
     `;
+    tbody.appendChild(tr);
   });
 }
 
 async function addStaff() {
-  const nameEl = document.getElementById('name');
-  const roleEl = document.getElementById('role');
-  const emailEl = document.getElementById('email');
-  if (!nameEl.value) {
-   alert('名前は必須です');
-   return;
-  }
+  const name = document.getElementById('name').value.trim();
+  const role = document.getElementById('role').value.trim();
+  const email = document.getElementById('email').value.trim();
 
+  if (!name) {
+    alert('名前は必須です');
+    return;
+  }
 
   await fetch('/api/staff', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: nameEl.value,
-      role: roleEl.value,
-      email: emailEl.value
-    })
+    body: JSON.stringify({ name, role, email })
   });
 
-  nameEl.value = '';
-  roleEl.value = '';
-  emailEl.value = '';
-  
-  
+  document.getElementById('name').value = '';
+  document.getElementById('role').value = '';
+  document.getElementById('email').value = '';
 
   loadStaff();
 }
 
-
 async function updateStaff(id) {
-  await fetch('/api/staff/' + id, {
+  const name = document.getElementById(`name-${id}`).value;
+  const role = document.getElementById(`role-${id}`).value;
+  const email = document.getElementById(`email-${id}`).value;
+
+  await fetch(`/api/staff/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: document.getElementById(`name-${id}`).value,
-      role: document.getElementById(`role-${id}`).value,
-      email: document.getElementById(`email-${id}`).value
-    })
+    body: JSON.stringify({ name, role, email })
   });
-  loadStaff();
+
+  alert('更新しました');
 }
 
 async function deleteStaff(id) {
   if (!confirm('削除しますか？')) return;
-  await fetch('/api/staff/' + id, { method: 'DELETE' });
+
+  await fetch(`/api/staff/${id}`, {
+    method: 'DELETE'
+  });
+
   loadStaff();
 }
 
 loadStaff();
 </script>
-<h2>スタッフ追加</h2>
-<input id="name" placeholder="名前">
-<input id="role" placeholder="役職">
-<input id="email" placeholder="メール">
-<button onclick="addStaff()">追加</button>
-
-<hr>
-<h2>スタッフ一覧</h2>
-<table border="1" id="staffTable"></table>
 
 </body>
 </html>
